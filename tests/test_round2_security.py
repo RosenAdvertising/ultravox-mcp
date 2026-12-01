@@ -3,7 +3,6 @@
 import pytest
 
 from .test_daybreak_security import BAD_URLS, invoke, text
-from .test_daybreak_security import api as api
 
 SETTING = "ULTRAVOX_ALLOWED_DESTINATION_HOSTS"
 
@@ -36,7 +35,7 @@ def test_unapproved_destination_zero_requests(api, monkeypatch, name, args, key,
     result = invoke(name, arguments)
     assert result.is_error, text(result)
     api.post.assert_not_called()
-    api.put.assert_not_called()
+    api._request.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -64,7 +63,7 @@ def test_missing_allowlist_actionable_zero_requests(
     assert result.is_error, text(result)
     assert SETTING in text(result)
     api.post.assert_not_called()
-    api.put.assert_not_called()
+    api._request.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -99,8 +98,8 @@ def test_approved_destination_preserved(
     arguments[key] = {"baseUrlPattern": url, "httpMethod": "POST"}
     result = invoke(name, arguments)
     assert not result.is_error, text(result)
-    assert api.post.called or api.put.called
-    assert url in str(api.post.call_args_list + api.put.call_args_list)
+    api.post.assert_called_once()
+    assert url in str(api.post.call_args)
 
 
 @pytest.mark.parametrize(
@@ -134,7 +133,7 @@ def test_allowlist_is_exact_and_fail_closed(
     result = invoke(name, arguments)
     assert result.is_error, text(result)
     api.post.assert_not_called()
-    api.put.assert_not_called()
+    api._request.assert_not_called()
 
 
 @pytest.mark.parametrize(
