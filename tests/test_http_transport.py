@@ -6,10 +6,11 @@ import asyncio
 import importlib
 import importlib.metadata
 import sys
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from mcp import Client
@@ -225,7 +226,7 @@ def test_stateless_lifespan_runs_once(monkeypatch: pytest.MonkeyPatch) -> None:
     entries: list[str] = []
 
     @asynccontextmanager
-    async def counting_lifespan(_app: object) -> Iterator[dict[str, Any]]:
+    async def counting_lifespan(_app: object) -> AsyncIterator[dict[str, Any]]:
         entries.append("enter")
         try:
             yield {}
@@ -344,11 +345,11 @@ def test_server_import_without_installed_distribution(
 
     original = sys.modules.get("ultravox_mcp.server")
     sys.modules.pop("ultravox_mcp.server", None)
-    try:
-        fresh = importlib.import_module("ultravox_mcp.server")
-        assert fresh.mcp is not None
-    finally:
-        sys.modules.pop("ultravox_mcp.server", None)
-        if original is not None:
-            sys.modules["ultravox_mcp.server"] = original
-            ultravox_mcp.server = original
+    with patch.object(ultravox_mcp, "server", create=True):
+        try:
+            fresh = importlib.import_module("ultravox_mcp.server")
+            assert fresh.mcp is not None
+        finally:
+            sys.modules.pop("ultravox_mcp.server", None)
+            if original is not None:
+                sys.modules["ultravox_mcp.server"] = original
