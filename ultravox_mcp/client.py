@@ -24,7 +24,7 @@ def _path_id(value, parameter: str) -> str:
     )
     if (
         isinstance(value, bool)
-        or not isinstance(value, (str, int))
+        or not isinstance(value, str | int)
         or str(value) in {".", ".."}
         or re.fullmatch(r"[A-Za-z0-9._~-]+", str(value)) is None
     ):
@@ -383,8 +383,11 @@ def validate_http_config(http_config):
         raise ArgumentValidationError(
             "httpMethod must be GET, POST, PUT, PATCH, DELETE, HEAD, or OPTIONS."
         )
+    url = http_config.get("baseUrlPattern")
     try:
-        validate_public_https(http_config.get("baseUrlPattern"))
+        if not isinstance(url, str):
+            raise ValueError("baseUrlPattern must be a string")
+        validate_public_https(url)
     except ValueError:
         raise ArgumentValidationError(
             "baseUrlPattern must be a public HTTPS URL with a fixed hostname and no userinfo. "
