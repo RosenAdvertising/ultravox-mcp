@@ -17,7 +17,13 @@ CLAUDE_DESKTOP_CONFIG = """{
   "mcpServers": {
     "ultravox": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/ultravox-mcp", "ultravox-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/ultravox-mcp",
+        "ultravox-mcp"
+      ]
     }
   }
 }"""

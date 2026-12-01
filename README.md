@@ -24,35 +24,35 @@ Ultravox MCP server is a [Model Context Protocol](https://modelcontextprotocol.i
 
 The server registers 11 tools.
 
-| Tool | What it does |
-| --- | --- |
-| `get_account` | Account details for the authenticated user. |
-| `list_calls` | Paginated list of calls (`page_size` up to 200, optional `cursor`). |
-| `get_call` | One call by ID. |
-| `create_call` | Create a call and return its `joinUrl`. |
-| `delete_call` | Delete a call. |
-| `list_call_messages` | Transcript (messages) for a call. |
-| `list_tools` | List configured Ultravox tools. |
-| `get_tool` | One tool by ID. |
-| `create_tool` | Create a tool from a name, description, parameters schema and HTTP config (`baseUrlPattern` and `httpMethod`). The destination host must be approved (see [Approved destination URLs](#approved-destination-urls)). |
-| `delete_tool` | Delete a tool. |
-| `list_voices` | Available voices. |
+| Tool                 | What it does                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_account`        | Account details for the authenticated user.                                                                                                                                                                         |
+| `list_calls`         | Paginated list of calls (`page_size` up to 200, optional `cursor`).                                                                                                                                                 |
+| `get_call`           | One call by ID.                                                                                                                                                                                                     |
+| `create_call`        | Create a call and return its `joinUrl`.                                                                                                                                                                             |
+| `delete_call`        | Delete a call.                                                                                                                                                                                                      |
+| `list_call_messages` | Transcript (messages) for a call.                                                                                                                                                                                   |
+| `list_tools`         | List configured Ultravox tools.                                                                                                                                                                                     |
+| `get_tool`           | One tool by ID.                                                                                                                                                                                                     |
+| `create_tool`        | Create a tool from a name, description, parameters schema and HTTP config (`baseUrlPattern` and `httpMethod`). The destination host must be approved (see [Approved destination URLs](#approved-destination-urls)). |
+| `delete_tool`        | Delete a tool.                                                                                                                                                                                                      |
+| `list_voices`        | Available voices.                                                                                                                                                                                                   |
 
 ### Prompts and resources
 
 The server also registers three prompts and three resources.
 
-| Prompt | What it does |
-| --- | --- |
-| `provision_intake_call` | Guide to provision a call for off-hours legal intake with `create_call` (optional `firm_name`). |
-| `triage_call_transcripts` | Reviews recent call transcripts and classifies them for intake follow-up. |
-| `review_tool_inventory` | Audits the tool registry for unused or outdated tool definitions. |
+| Prompt                    | What it does                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `provision_intake_call`   | Guide to provision a call for off-hours legal intake with `create_call` (optional `firm_name`). |
+| `triage_call_transcripts` | Reviews recent call transcripts and classifies them for intake follow-up.                       |
+| `review_tool_inventory`   | Audits the tool registry for unused or outdated tool definitions.                               |
 
-| Resource | What it provides |
-| --- | --- |
-| `ultravox://voices` | Available voices, as JSON reference data. |
-| `ultravox://tools` | Configured Ultravox tools, as JSON reference data. |
-| `ultravox://security-notes` | Security notes for the server. |
+| Resource                    | What it provides                                   |
+| --------------------------- | -------------------------------------------------- |
+| `ultravox://voices`         | Available voices, as JSON reference data.          |
+| `ultravox://tools`          | Configured Ultravox tools, as JSON reference data. |
+| `ultravox://security-notes` | Security notes for the server.                     |
 
 ## Requirements
 
@@ -90,21 +90,21 @@ Restart the MCP server after changing the key. Server messages that say to run `
 
 The server sends the key as `X-API-Key` on every request. It reads these variables:
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `ULTRAVOX_API_KEY` | Yes (saved by setup) | Keyring, then `~/.ultravox-mcp/.env` | Ultravox API key. |
-| `ULTRAVOX_MCP_USE_KEYRING` | No | `1` | Set to `0`, `false`, `no` or `off` to skip the operating system keyring and use the `.env` file. |
-| `ULTRAVOX_ALLOWED_DESTINATION_HOSTS` | Only for `create_tool` | unset | Comma-separated approved hosts for `create_tool` destination URLs (see [Approved destination URLs](#approved-destination-urls)). |
+| Variable                             | Required               | Default                              | Purpose                                                                                                                          |
+| ------------------------------------ | ---------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `ULTRAVOX_API_KEY`                   | Yes (saved by setup)   | Keyring, then `~/.ultravox-mcp/.env` | Ultravox API key.                                                                                                                |
+| `ULTRAVOX_MCP_USE_KEYRING`           | No                     | `1`                                  | Set to `0`, `false`, `no` or `off` to skip the operating system keyring and use the `.env` file.                                 |
+| `ULTRAVOX_ALLOWED_DESTINATION_HOSTS` | Only for `create_tool` | unset                                | Comma-separated approved hosts for `create_tool` destination URLs (see [Approved destination URLs](#approved-destination-urls)). |
 
 ### Credential storage
 
 By default your API key (`ULTRAVOX_API_KEY`) is stored in your operating system's native secret store via the cross-platform [`keyring`](https://github.com/jaraco/keyring) library:
 
-| OS | Backend |
-| --- | --- |
-| macOS | Keychain |
-| Windows | Credential Manager |
-| Linux | Secret Service (GNOME Keyring / KWallet) |
+| OS      | Backend                                  |
+| ------- | ---------------------------------------- |
+| macOS   | Keychain                                 |
+| Windows | Credential Manager                       |
+| Linux   | Secret Service (GNOME Keyring / KWallet) |
 
 With an available keyring backend, the secret is saved under the service name `ultravox-mcp` without a clear-text file copy.
 
@@ -123,7 +123,13 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
   "mcpServers": {
     "ultravox": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/ultravox-mcp", "ultravox-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/ultravox-mcp",
+        "ultravox-mcp"
+      ]
     }
   }
 }
@@ -137,13 +143,13 @@ Stdio is the default. Set `ULTRAVOX_MCP_TRANSPORT=streamable-http` to serve the 
 
 > **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write and delete tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `ULTRAVOX_MCP_ALLOWED_HOSTS` and `ULTRAVOX_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `ULTRAVOX_MCP_TRANSPORT` | `stdio` | `stdio` or `streamable-http`. An empty value selects `stdio`. |
-| `ULTRAVOX_MCP_HOST` | `127.0.0.1` | Bind address. An empty value selects `127.0.0.1`. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `ULTRAVOX_MCP_ALLOWED_HOSTS`. |
-| `PORT` | `8080` | Port; must be an integer. |
-| `ULTRAVOX_MCP_ALLOWED_HOSTS` | unset | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`. |
-| `ULTRAVOX_MCP_ALLOWED_ORIGINS` | unset | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
+| Variable                       | Default     | Purpose                                                                                                                                                                                    |
+| ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ULTRAVOX_MCP_TRANSPORT`       | `stdio`     | `stdio` or `streamable-http`. An empty value selects `stdio`.                                                                                                                              |
+| `ULTRAVOX_MCP_HOST`            | `127.0.0.1` | Bind address. An empty value selects `127.0.0.1`. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `ULTRAVOX_MCP_ALLOWED_HOSTS`. |
+| `PORT`                         | `8080`      | Port; must be an integer.                                                                                                                                                                  |
+| `ULTRAVOX_MCP_ALLOWED_HOSTS`   | unset       | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`.                                                               |
+| `ULTRAVOX_MCP_ALLOWED_ORIGINS` | unset       | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted.                                   |
 
 Ultravox credentials come from the same configuration as stdio (see [Configuration](#configuration)), never from the request.
 
@@ -157,21 +163,21 @@ Point the MCP client at `http://127.0.0.1:8080/mcp`.
 
 A failed tool call returns an MCP error result (`isError`) with a fixed message. The server never passes an Ultravox response body, a request URL or a credential back to the client.
 
-| Situation | What the tool returns |
-| --- | --- |
-| Credentials missing | "No Ultravox API key found. Set ULTRAVOX_API_KEY or run: ultravox-mcp-setup, then restart the MCP server." |
-| Authorization rejected (HTTP 401) | "Ultravox authorization expired. Re-run ultravox-mcp-setup." |
-| Access denied (HTTP 403) | "Ultravox access denied: the connected account lacks permission for this action (or the authorization expired; re-run ultravox-mcp-setup if so)." |
-| Not found (HTTP 404) | "Ultravox resource was not found (HTTP 404). Check the supplied identifier." |
-| Rate limited (HTTP 429) | After the retries below: "Ultravox rate limit reached (HTTP 429). Retry after N seconds." |
-| Any other HTTP error | "Ultravox API error 500: The service could not complete the request." The status varies, and the reason is one of a few fixed sentences (for example "The request was rejected." or "The service is temporarily unavailable."). |
-| Success response that is not JSON, or `success: false` | "Ultravox API returned non-JSON (200)" or "Ultravox API reported that the operation failed." |
-| Timeout or connection failure on a read | "Ultravox request timed out or the connection failed. Check connectivity and retry." |
-| Timeout or connection failure on a write | "Ultravox request timed out or the connection failed; the outcome is unknown. Check whether the operation completed before retrying." |
-| Destination host not approved (`create_tool`) | "baseUrlPattern must be a public HTTPS URL with a fixed hostname and no userinfo. Configure ULTRAVOX_ALLOWED_DESTINATION_HOSTS with trusted hosts." |
-| Invalid arguments | A message such as "Invalid arguments for list_calls: page_size (expected an integer from 1 to 200)." |
-| Unknown tool name | "Unknown tool. Choose a name from tools/list." |
-| Anything else | "Error executing tool" followed by the tool name, with no detail. |
+| Situation                                              | What the tool returns                                                                                                                                                                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credentials missing                                    | "No Ultravox API key found. Set ULTRAVOX_API_KEY or run: ultravox-mcp-setup, then restart the MCP server."                                                                                                                      |
+| Authorization rejected (HTTP 401)                      | "Ultravox authorization expired. Re-run ultravox-mcp-setup."                                                                                                                                                                    |
+| Access denied (HTTP 403)                               | "Ultravox access denied: the connected account lacks permission for this action (or the authorization expired; re-run ultravox-mcp-setup if so)."                                                                               |
+| Not found (HTTP 404)                                   | "Ultravox resource was not found (HTTP 404). Check the supplied identifier."                                                                                                                                                    |
+| Rate limited (HTTP 429)                                | After the retries below: "Ultravox rate limit reached (HTTP 429). Retry after N seconds."                                                                                                                                       |
+| Any other HTTP error                                   | "Ultravox API error 500: The service could not complete the request." The status varies, and the reason is one of a few fixed sentences (for example "The request was rejected." or "The service is temporarily unavailable."). |
+| Success response that is not JSON, or `success: false` | "Ultravox API returned non-JSON (200)" or "Ultravox API reported that the operation failed."                                                                                                                                    |
+| Timeout or connection failure on a read                | "Ultravox request timed out or the connection failed. Check connectivity and retry."                                                                                                                                            |
+| Timeout or connection failure on a write               | "Ultravox request timed out or the connection failed; the outcome is unknown. Check whether the operation completed before retrying."                                                                                           |
+| Destination host not approved (`create_tool`)          | "baseUrlPattern must be a public HTTPS URL with a fixed hostname and no userinfo. Configure ULTRAVOX_ALLOWED_DESTINATION_HOSTS with trusted hosts."                                                                             |
+| Invalid arguments                                      | A message such as "Invalid arguments for list_calls: page_size (expected an integer from 1 to 200)."                                                                                                                            |
+| Unknown tool name                                      | "Unknown tool. Choose a name from tools/list."                                                                                                                                                                                  |
+| Anything else                                          | "Error executing tool" followed by the tool name, with no detail.                                                                                                                                                               |
 
 Every Ultravox request has a 30-second timeout. On HTTP 429 the server waits for the `Retry-After` interval (10 seconds when the header is missing or not a whole number of seconds) and retries, up to 3 times per request and 60 seconds of total waiting; if the next wait would exceed what is left, the tool returns the rate-limit message at once. The server does not retry timeouts, connection failures or 5xx responses. A failed resource read returns the same classified message, or "Unable to read this Ultravox resource. Try again or check the connection."
 
