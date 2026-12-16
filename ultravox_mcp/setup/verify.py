@@ -7,7 +7,13 @@ Ultravox tiers expose it), falls back to GET /calls?pageSize=1.
 
 import sys
 
-from ultravox_mcp.client import UltravoxClient, UltravoxClientError
+from ultravox_mcp.client import (
+    NotFoundError,
+    RequestRejectedError,
+    UltravoxClient,
+    UltravoxClientError,
+    UnsupportedOperationError,
+)
 
 
 def _verify() -> bool:
@@ -29,12 +35,11 @@ def _verify() -> bool:
         print(f"  OK — account: {display}")
         return True
     except UltravoxClientError as exc:
-        msg = str(exc)
-        # 404/405 means the endpoint may not exist for this tier — try fallback
-        if "404" in msg or "405" in msg or "400" in msg:
-            pass
-        else:
-            print(f"  ERROR: {msg}", file=sys.stderr)
+        # 400/404/405 means the endpoint may not exist for this tier — try fallback
+        if not isinstance(
+            exc, NotFoundError | RequestRejectedError | UnsupportedOperationError
+        ):
+            print(f"  ERROR: {exc}", file=sys.stderr)
             return False
 
     # Fallback: list_calls

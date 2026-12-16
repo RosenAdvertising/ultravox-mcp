@@ -1,8 +1,8 @@
-"""Round 2 policy regressions through registered MCP calls, with mocked transport."""
+"""Destination allowlist policy through registered MCP calls, with mocked transport."""
 
 import pytest
 
-from .test_daybreak_security import BAD_URLS, invoke, text
+from .test_security_inputs import BAD_URLS, invoke, text
 
 SETTING = "ULTRAVOX_ALLOWED_DESTINATION_HOSTS"
 

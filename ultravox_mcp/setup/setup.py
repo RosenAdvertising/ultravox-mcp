@@ -12,7 +12,7 @@ import sys
 
 from ultravox_mcp import credentials
 
-# Same configuration as the README's "Usage with Claude Desktop" section.
+# Same configuration as the README's "Claude Desktop" section.
 CLAUDE_DESKTOP_CONFIG = """{
   "mcpServers": {
     "ultravox": {

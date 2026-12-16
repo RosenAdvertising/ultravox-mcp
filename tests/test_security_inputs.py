@@ -1,4 +1,4 @@
-"""Daybreak review probes at the registered MCP or real setup/storage boundary."""
+"""Hostile-input probes at the registered MCP or real setup/storage boundary."""
 
 import asyncio
 import os
