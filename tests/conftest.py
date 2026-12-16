@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import pytest
 import requests
 from mcp import Client
+from mcp.types import TextContent
 
 import ultravox_mcp.client as client_module
 import ultravox_mcp.server as server_module
@@ -194,7 +195,11 @@ def gold_adapter(
                     finally:
                         mock.failure = None
                     assert result.is_error
-                    return "\n".join(part.text for part in result.content)
+                    messages = []
+                    for part in result.content:
+                        assert isinstance(part, TextContent)
+                        messages.append(part.text)
+                    return "\n".join(messages)
 
                 yield SimpleNamespace(
                     server=server_module.mcp,

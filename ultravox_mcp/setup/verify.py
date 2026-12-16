@@ -37,7 +37,7 @@ def _verify() -> bool:
     except UltravoxClientError as exc:
         # 400/404/405 means the endpoint may not exist for this tier — try fallback
         if not isinstance(
-            exc, (NotFoundError, RequestRejectedError, UnsupportedOperationError)
+            exc, NotFoundError | RequestRejectedError | UnsupportedOperationError
         ):
             print(f"  ERROR: {exc}", file=sys.stderr)
             return False

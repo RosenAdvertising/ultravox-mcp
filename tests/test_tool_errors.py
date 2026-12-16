@@ -579,7 +579,7 @@ def test_error_only_http_200_is_a_safe_resource_error(vendor, caplog, uri, body)
 def _leaf_errors(error: BaseException) -> list[BaseException]:
     """Flatten the SDK's task-group wrapping down to the protocol errors."""
     inner_errors = getattr(error, "exceptions", None)
-    if isinstance(inner_errors, (list, tuple)):
+    if isinstance(inner_errors, list | tuple):
         return [leaf for inner in inner_errors for leaf in _leaf_errors(inner)]
     return [error]
 

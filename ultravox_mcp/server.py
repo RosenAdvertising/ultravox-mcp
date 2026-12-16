@@ -154,28 +154,22 @@ def _expected_shape(schema: dict[str, Any]) -> str:
 
 # Standard MCP tool annotations. Every tool sets all four hints explicitly.
 READ = ToolAnnotations(
-    **{
-        "readOnlyHint": True,
-        "destructiveHint": False,
-        "idempotentHint": True,
-        "openWorldHint": True,
-    }
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 CREATE = ToolAnnotations(
-    **{
-        "readOnlyHint": False,
-        "destructiveHint": False,
-        "idempotentHint": False,
-        "openWorldHint": True,
-    }
+    read_only_hint=False,
+    destructive_hint=False,
+    idempotent_hint=False,
+    open_world_hint=True,
 )
 DELETE = ToolAnnotations(
-    **{
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": True,
-        "openWorldHint": True,
-    }
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 
 # Operations this server once offered and no longer registers. None so far.

@@ -11,10 +11,19 @@ import re
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from mcp import Client
-from mcp.types import CallToolRequestParams
+from mcp.server.context import ServerRequestContext
+from mcp.server.session import ServerSession
+from mcp.types import (
+    LATEST_PROTOCOL_VERSION,
+    CallToolRequestParams,
+    CallToolResult,
+    TextContent,
+    TextResourceContents,
+)
 
 import ultravox_mcp
 import ultravox_mcp.client as client_module
@@ -80,7 +89,11 @@ def prompt_text(name: str, arguments: dict[str, str] | None = None) -> str:
     async def go():
         async with Client(server.mcp, cache=None) as sdk:
             result = await sdk.get_prompt(name, arguments or {})
-        return "\n".join(message.content.text for message in result.messages)
+        lines = []
+        for message in result.messages:
+            assert isinstance(message.content, TextContent)
+            lines.append(message.content.text)
+        return "\n".join(lines)
 
     return asyncio.run(go())
 
@@ -89,7 +102,9 @@ def resource_text(uri: str) -> str:
     async def go():
         async with Client(server.mcp, cache=None) as sdk:
             result = await sdk.read_resource(uri)
-        return result.contents[0].text
+        content = result.contents[0]
+        assert isinstance(content, TextResourceContents)
+        return content.text
 
     return asyncio.run(go())
 
@@ -125,6 +140,7 @@ def test_every_tool_sets_the_four_standard_hints_explicitly() -> None:
     tools, _, _ = registry()
     assert {tool.name for tool in tools} == READS | WRITES | DELETES
     for tool in tools:
+        assert tool.annotations is not None, tool.name
         hints = tool.annotations.model_dump(by_alias=True, exclude_unset=True)
         assert set(hints) == set(HINTS), tool.name
         assert all(type(value) is bool for value in hints.values()), tool.name
@@ -270,12 +286,14 @@ def test_live_resources_read_one_batch_of_100_rows(vendor, uri: str, path: str) 
     assert body["meta"] == {"returned": 100, "requested_limit": 100, "has_more": True}
     _, _, resources = registry()
     description = {str(r.uri): r.description for r in resources}[uri]
+    assert description is not None, uri
     assert description.startswith("First page of ")
     assert "up to 100 rows" in description
 
 
 def test_instructions_state_real_limits_from_constants() -> None:
     instructions = server.mcp.instructions
+    assert instructions is not None
     lead = instructions.split("\n\n", 1)[0]
     assert len(lead) <= 512
     assert len(instructions.encode()) <= 4096
@@ -402,14 +420,21 @@ def test_vendor_status_maps_to_one_coded_message(
 
 
 def test_an_unregistered_tool_name_is_unsupported() -> None:
+    context = ServerRequestContext(
+        session=Mock(spec=ServerSession),
+        lifespan_context={},
+        protocol_version=LATEST_PROTOCOL_VERSION,
+        method="tools/call",
+    )
     result = asyncio.run(
         server.mcp._handle_call_tool(
-            None,
+            context,
             CallToolRequestParams(
                 name="update_tool", arguments={"tool_id": "tool-0001"}
             ),
         )
     )
+    assert isinstance(result, CallToolResult)
     assert result.is_error
     assert text(result) == (
         "UNSUPPORTED: This server has no tool with that name. "
@@ -517,7 +542,13 @@ def readme_section(heading: str) -> str:
 
 
 def first_column(heading: str) -> list[str]:
-    return re.findall(r"(?m)^\| `([^`]+)` \|", readme_section(heading))
+    return re.findall(r"(?m)^\| `([^`]+)` +\|", readme_section(heading))
+
+
+def required_group(pattern: str, text: str) -> str:
+    match = re.search(pattern, text)
+    assert match is not None, f"Missing expected pattern {pattern!r}"
+    return match[1]
 
 
 def test_readme_banner_is_line_one_and_the_footer_is_the_last_two_lines() -> None:
@@ -535,9 +566,11 @@ def test_readme_banner_is_line_one_and_the_footer_is_the_last_two_lines() -> Non
 
 
 def test_readme_worked_read_replays_within_the_first_150_words(vendor) -> None:
-    shown_call = re.search(r"```text\n(.*?)\n```", README, re.S)[1].strip()
-    shown_result = json.loads(re.search(r"```json\n(.*?)\n```", README, re.S)[1])
-    name, key, value = re.fullmatch(r"(\w+)\((\w+)=(\d+)\)", shown_call).groups()
+    shown_call = required_group(r"(?s)```text\n(.*?)\n```", README).strip()
+    shown_result = json.loads(required_group(r"(?s)```json\n(.*?)\n```", README))
+    match = re.fullmatch(r"(\w+)\((\w+)=(\d+)\)", shown_call)
+    assert match is not None, shown_call
+    name, key, value = match.groups()
     assert name in READS
     result = call(name, {key: int(value)})
     assert not result.is_error
@@ -555,7 +588,7 @@ def test_readme_tables_and_scope_line_match_the_registry() -> None:
     assert set(first_column("Prompts")) == set(PROMPTS)
     assert set(first_column("Resources")) == set(RESOURCES)
     classes = dict(
-        re.findall(r"(?m)^\| `(\w+)` \| ([RWD]) \|", readme_section("Tools"))
+        re.findall(r"(?m)^\| `(\w+)` +\| ([RWD]) +\|", readme_section("Tools"))
     )
     assert {name for name, value in classes.items() if value == "R"} == READS
     assert {name for name, value in classes.items() if value == "W"} == WRITES
@@ -567,7 +600,9 @@ def test_readme_tables_and_scope_line_match_the_registry() -> None:
     ) in README
     safety = readme_section("Safety")
     rows = re.findall(
-        r"(?m)^\| (`[^|]+) \| (\w+) \| (\w+) \| (\w+) \| (\w+) \|", safety
+        r"(?m)^\| (`[^|]+) \| (true|false) +\| (true|false) +\| "
+        r"(true|false) +\| (true|false) +\|",
+        safety,
     )
     documented = {
         name: tuple(value == "true" for value in values)
@@ -592,18 +627,18 @@ def test_readme_has_the_four_client_snippets_in_order() -> None:
     assert len(blocks) == 2 and blocks[0] == blocks[1]
     entry = blocks[0]["mcpServers"]["ultravox"]
     assert " ".join([entry["command"], *entry["args"]]) == command
-    toml = re.search(r"```toml\n(.*?)\n```", section, re.S)[1]
+    toml = required_group(r"(?s)```toml\n(.*?)\n```", section)
     assert toml.splitlines()[0] == "[mcp_servers.ultravox]"
     assert 'command = "uv"' in toml
-    assert json.loads(re.search(r"(?m)^args = (.*)$", toml)[1]) == entry["args"]
+    assert json.loads(required_group(r"(?m)^args = (.*)$", toml)) == entry["args"]
 
 
 def test_version_is_in_sync_across_package_lockfile_and_server() -> None:
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
     versions = {
-        "pyproject": re.search(r'(?m)^version = "([^"]+)"', pyproject)[1],
-        "lock": re.search(r'name = "ultravox-mcp"\nversion = "([^"]+)"', lock)[1],
+        "pyproject": required_group(r'(?m)^version = "([^"]+)"', pyproject),
+        "lock": required_group(r'name = "ultravox-mcp"\nversion = "([^"]+)"', lock),
         "package": ultravox_mcp.__version__,
         "server": server.mcp.version,
     }
