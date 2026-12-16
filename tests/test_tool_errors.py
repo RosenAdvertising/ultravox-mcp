@@ -42,37 +42,39 @@ def _texts(result: CallToolResult) -> list[str]:
     [
         (
             MissingCredentialsError(
-                "No Ultravox API key found. Set ULTRAVOX_API_KEY or run: ultravox-mcp-setup, then restart the MCP server."
+                "AUTH_FAILED: No Ultravox API key found. Set ULTRAVOX_API_KEY or run ultravox-mcp-setup, then restart the MCP server."
             ),
-            "No Ultravox API key found. Set ULTRAVOX_API_KEY or run: ultravox-mcp-setup, then restart the MCP server.",
+            "AUTH_FAILED: No Ultravox API key found. Set ULTRAVOX_API_KEY or run ultravox-mcp-setup, then restart the MCP server.",
         ),
         (
             AuthenticationError(
-                "Ultravox authorization expired. Re-run ultravox-mcp-setup."
+                "AUTH_FAILED: Ultravox rejected the API key (HTTP 401). Re-run ultravox-mcp-setup, then restart the MCP server."
             ),
-            "Ultravox authorization expired. Re-run ultravox-mcp-setup.",
+            "AUTH_FAILED: Ultravox rejected the API key (HTTP 401). Re-run ultravox-mcp-setup, then restart the MCP server.",
         ),
         (
             VendorHTTPError(
-                "Ultravox API error 502: The service rejected the request."
+                "UPSTREAM_ERROR: Ultravox returned HTTP 502. The service rejected the request. Retry later, and check the record first if this was a write."
             ),
-            "Ultravox API error 502: The service rejected the request.",
+            "UPSTREAM_ERROR: Ultravox returned HTTP 502. The service rejected the request. Retry later, and check the record first if this was a write.",
         ),
         (
             RateLimitError(
-                "Ultravox rate limit reached (HTTP 429). Retry after 10 seconds."
+                "RATE_LIMITED: Ultravox rate limit reached (HTTP 429) after 3 automatic retries. Retry after 10 seconds."
             ),
-            "Ultravox rate limit reached (HTTP 429). Retry after 10 seconds.",
+            "RATE_LIMITED: Ultravox rate limit reached (HTTP 429) after 3 automatic retries. Retry after 10 seconds.",
         ),
         (
             NotFoundError(
-                "Ultravox resource was not found (HTTP 404). Check the supplied identifier."
+                "NOT_FOUND: Ultravox has no record with that identifier (HTTP 404). Look the ID up again with list_calls or list_tools, then retry."
             ),
-            "Ultravox resource was not found (HTTP 404). Check the supplied identifier.",
+            "NOT_FOUND: Ultravox has no record with that identifier (HTTP 404). Look the ID up again with list_calls or list_tools, then retry.",
         ),
         (
-            ArgumentValidationError("page_size must be between 1 and 200"),
-            "page_size must be between 1 and 200",
+            ArgumentValidationError(
+                "VALIDATION_ERROR: page_size must be between 1 and 200. Choose a value in that range and retry."
+            ),
+            "VALIDATION_ERROR: page_size must be between 1 and 200. Choose a value in that range and retry.",
         ),
     ],
 )
@@ -122,7 +124,8 @@ def test_schema_validation_returns_name_and_shape_without_value():
     result = _call("list_calls", {"page_size": "FAKE-PII-secret-token"})
     assert result.is_error is True
     assert _texts(result) == [
-        "Invalid arguments for list_calls: page_size (expected an integer from 1 to 200)."
+        "VALIDATION_ERROR: Invalid arguments for list_calls; page_size (expected an integer from 1 to 200). "
+        "Correct the named arguments and retry."
     ]
     assert "FAKE-PII" not in repr(result.content)
 
@@ -133,19 +136,23 @@ def test_schema_validation_returns_name_and_shape_without_value():
         (
             401,
             {},
-            "Ultravox authorization expired. Re-run ultravox-mcp-setup.",
+            "AUTH_FAILED: Ultravox rejected the API key (HTTP 401). Re-run ultravox-mcp-setup, then restart the MCP server.",
         ),
         (
             403,
             {},
-            "Ultravox access denied: the connected account lacks permission for this action (or the authorization expired; re-run ultravox-mcp-setup if so).",
+            "PERMISSION_DENIED: The Ultravox account lacks permission for this action (HTTP 403). Check the account and plan in Ultravox, or re-run ultravox-mcp-setup with another key.",
         ),
         (
             404,
             {},
-            "Ultravox resource was not found (HTTP 404). Check the supplied identifier.",
+            "NOT_FOUND: Ultravox has no record with that identifier (HTTP 404). Look the ID up again with list_calls or list_tools, then retry.",
         ),
-        (429, {}, "Ultravox rate limit reached (HTTP 429). Retry after 10 seconds."),
+        (
+            429,
+            {},
+            "RATE_LIMITED: Ultravox rate limit reached (HTTP 429) after 3 automatic retries. Retry after 10 seconds.",
+        ),
         (
             503,
             {
@@ -154,12 +161,12 @@ def test_schema_validation_returns_name_and_shape_without_value():
                     "message": "Alice Example secret-token https://private.test",
                 }
             },
-            "Ultravox API error 503: The service is temporarily unavailable.",
+            "UPSTREAM_ERROR: Ultravox returned HTTP 503. The service is temporarily unavailable. Retry later, and check the record first if this was a write.",
         ),
         (
             500,
             {"error": {"message": "Alice Example secret-token https://private.test"}},
-            "Ultravox API error 500: The service rejected the request.",
+            "UPSTREAM_ERROR: Ultravox returned HTTP 500. The service rejected the request. Retry later, and check the record first if this was a write.",
         ),
     ],
 )
@@ -202,11 +209,11 @@ def test_retry_after_unsafe_header_uses_safe_default(monkeypatch):
     [
         (
             "GET",
-            "Ultravox request timed out or the connection failed. Check connectivity and retry.",
+            "TIMEOUT: Ultravox request timed out or the connection failed. Check connectivity and retry.",
         ),
         (
             "POST",
-            "Ultravox request timed out or the connection failed; the outcome is unknown. Check whether the operation completed before retrying.",
+            "TIMEOUT: Ultravox request timed out or the connection failed; the outcome is unknown. Check whether the operation completed before retrying.",
         ),
     ],
 )
@@ -284,7 +291,7 @@ def test_verify_bad_key_is_actionable_and_nonzero(monkeypatch, capsys):
     with pytest.raises(SystemExit) as caught:
         verify_module.main()
     assert caught.value.code == 1
-    assert "authorization expired" in capsys.readouterr().err
+    assert "rejected the API key" in capsys.readouterr().err
 
 
 def test_setup_eof_is_clean_and_nonzero(monkeypatch, capsys):
@@ -346,7 +353,7 @@ def test_setup_fake_bad_key_exits_actionably(monkeypatch, capsys):
         setup_module.main()
     assert caught.value.code == 1
     output = capsys.readouterr()
-    assert "authorization expired" in output.err
+    assert "rejected the API key" in output.err
     assert "Traceback" not in output.err
 
 
@@ -389,9 +396,9 @@ def test_real_dispatch_transport_contract(monkeypatch, error_type, write):
     arguments: dict[str, object] = {"call_id": "normal-id"} if write else {}
     result = _call(name, arguments)
     expected = (
-        "Ultravox request timed out or the connection failed; the outcome is unknown. Check whether the operation completed before retrying."
+        "TIMEOUT: Ultravox request timed out or the connection failed; the outcome is unknown. Check whether the operation completed before retrying."
         if write
-        else "Ultravox request timed out or the connection failed. Check connectivity and retry."
+        else "TIMEOUT: Ultravox request timed out or the connection failed. Check connectivity and retry."
     )
     assert result.is_error is True
     assert _texts(result) == [expected]
@@ -419,8 +426,11 @@ def test_rate_budget_and_hint_at_sdk_boundary(monkeypatch, header, expected_slee
     monkeypatch.setattr(server_module, "_client", lambda: client)
     result = _call("get_account")
     assert result.is_error is True
+    retries = len(expected_sleeps)
+    noun = "retry" if retries == 1 else "retries"
     assert _texts(result) == [
-        f"Ultravox rate limit reached (HTTP 429). Retry after {header} seconds."
+        f"RATE_LIMITED: Ultravox rate limit reached (HTTP 429) after {retries} automatic {noun}. "
+        f"Retry after {header} seconds."
     ]
     assert sleeps == expected_sleeps
     assert sum(sleeps) <= 60
@@ -471,4 +481,189 @@ def test_unsuccessful_200_is_a_tool_error(monkeypatch):
     monkeypatch.setattr(server_module, "_client", lambda: client)
     result = _call("delete_call", {"call_id": "normal-id"})
     assert result.is_error is True
-    assert _texts(result) == ["Ultravox API reported that the operation failed."]
+    assert _texts(result) == [
+        "UPSTREAM_ERROR: Ultravox reported that the operation failed. "
+        "Check the record with a read tool before retrying."
+    ]
+
+
+# ---------------------------------------------------------------------------
+# HTTP 200 bodies that are not usable results
+# ---------------------------------------------------------------------------
+
+PLANTED = (
+    "PLANTED-ERROR-CODE-7731",
+    "Planted failure for Alice Example",
+    "/srv/private/planted/path",
+    "dummy-token-PLANTED-0001",
+)
+ERROR_ONLY_BODIES = [
+    {
+        "error": {
+            "code": PLANTED[0],
+            "message": PLANTED[1],
+            "path": PLANTED[2],
+            "token": PLANTED[3],
+        }
+    },
+    {"error": PLANTED[1], "path": PLANTED[2], "token": PLANTED[3], "code": PLANTED[0]},
+    {"errors": [{"code": PLANTED[0], "detail": PLANTED[1], "token": PLANTED[3]}]},
+]
+FAILED_REPORT = (
+    "UPSTREAM_ERROR: Ultravox reported that the operation failed. "
+    "Check the record with a read tool before retrying."
+)
+
+
+def _raw_200(body: bytes):
+    response = requests.Response()
+    response.status_code = 200
+    response._content = body
+    return response
+
+
+def _assert_nothing_planted(*surfaces: object) -> None:
+    combined = "\n".join(repr(surface) for surface in surfaces)
+    for marker in PLANTED:
+        assert marker not in combined
+
+
+@pytest.mark.parametrize("body", ERROR_ONLY_BODIES)
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("get_account", {}),
+        ("list_calls", {}),
+        ("delete_call", {"call_id": "call-0001"}),
+    ],
+)
+def test_error_only_http_200_is_a_safe_tool_error(
+    vendor, caplog, tool, arguments, body
+):
+    vendor.failure = (200, {}, body)
+    caplog.set_level(logging.DEBUG)
+    result = _call(tool, arguments)
+    assert result.is_error is True
+    assert _texts(result) == [FAILED_REPORT]
+    assert not result.structured_content
+    _assert_nothing_planted(result.content, result.structured_content, caplog.text)
+    assert len(vendor.requests) == 1
+
+
+@pytest.mark.parametrize("body", ERROR_ONLY_BODIES)
+@pytest.mark.parametrize("uri", ["ultravox://voices", "ultravox://tools"])
+def test_error_only_http_200_is_a_safe_resource_error(vendor, caplog, uri, body):
+    from mcp.server.mcpserver.exceptions import ResourceError
+
+    vendor.failure = (200, {}, body)
+    caplog.set_level(logging.DEBUG)
+    direct = {
+        "ultravox://voices": server_module.voices_resource,
+        "ultravox://tools": server_module.tools_resource,
+    }[uri]
+    with pytest.raises(ResourceError) as caught:
+        direct()
+    assert str(caught.value) == FAILED_REPORT
+
+    async def over_the_wire():
+        async with Client(server_module.mcp, cache=None) as sdk:
+            return await sdk.read_resource(uri)
+
+    with pytest.raises(Exception) as wire:
+        asyncio.run(over_the_wire())
+    leaves = _leaf_errors(wire.value)
+    assert [str(leaf) for leaf in leaves] == [FAILED_REPORT]
+    _assert_nothing_planted(caught.value, leaves, caplog.text)
+
+
+def _leaf_errors(error: BaseException) -> list[BaseException]:
+    """Flatten the SDK's task-group wrapping down to the protocol errors."""
+    inner_errors = getattr(error, "exceptions", None)
+    if isinstance(inner_errors, (list, tuple)):
+        return [leaf for inner in inner_errors for leaf in _leaf_errors(inner)]
+    return [error]
+
+
+def test_success_record_with_an_error_field_is_still_returned(vendor):
+    record = {
+        "callId": "call-0003",
+        "joinUrl": "wss://join.example.test/synthetic",
+        "error": None,
+    }
+    vendor.failure = (200, {}, record)
+    result = _call("create_call", {"system_prompt": "Synthetic script."})
+    assert result.is_error is False
+    assert result.structured_content == record
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        {"callId": "call-0003", "error": {"code": "warning"}},
+        {"results": [], "next": None, "errors": ["synthetic"]},
+        {"success": True, "error": "synthetic"},
+    ],
+)
+def test_error_field_beside_a_success_field_is_not_a_failure(monkeypatch, record):
+    monkeypatch.setenv("ULTRAVOX_API_KEY", "DUMMY-TEST-TOKEN")
+    client = UltravoxClient()
+    client.session.request = Mock(
+        return_value=Mock(status_code=200, ok=True, json=Mock(return_value=record))
+    )
+    assert client.get("/calls") == record
+
+
+UNREADABLE_WRITE = (
+    "UPSTREAM_ERROR: Ultravox returned a response that is not JSON (HTTP 200); "
+    "the outcome is unknown. Check whether the operation completed before retrying."
+)
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "path"),
+    [
+        ("create_call", {"system_prompt": "Synthetic script."}, "/calls"),
+        (
+            "create_tool",
+            {
+                "name": "bookCallback",
+                "description": "Synthetic callback tool.",
+                "parameters_schema": {},
+                "http_config": {
+                    "baseUrlPattern": "https://hooks.firm.example/callback",
+                    "httpMethod": "POST",
+                },
+            },
+            "/tools",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "body", [b"<html>PLANTED-ERROR-CODE-7731</html>", b"", b'{"callId": "trunc']
+)
+def test_unreadable_http_200_after_a_write_says_check_before_repeating(
+    vendor, monkeypatch, caplog, tool, arguments, path, body
+):
+    monkeypatch.setenv("ULTRAVOX_ALLOWED_DESTINATION_HOSTS", "hooks.firm.example")
+    vendor._answer = lambda _method, _path, _params=None: _raw_200(body)
+    caplog.set_level(logging.DEBUG)
+    result = _call(tool, arguments)
+    assert result.is_error is True
+    assert _texts(result) == [UNREADABLE_WRITE]
+    assert "Retry later" not in _texts(result)[0]
+    # Exactly one POST went out, and nothing replayed it.
+    assert [(method, sent) for method, sent, _p, _b in vendor.requests] == [
+        ("POST", path)
+    ]
+    assert vendor.mutations == [("POST", path)]
+    _assert_nothing_planted(result.content, caplog.text)
+
+
+def test_unreadable_http_200_after_a_read_still_says_retry_later(vendor):
+    vendor._answer = lambda _method, _path, _params=None: _raw_200(b"not json")
+    result = _call("get_account")
+    assert result.is_error is True
+    assert _texts(result) == [
+        "UPSTREAM_ERROR: Ultravox returned a response that is not JSON (HTTP 200). Retry later."
+    ]
+    assert len(vendor.requests) == 1

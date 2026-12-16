@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ultravox-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "MCP server for Ultravox: calls, transcripts and tools (REST layer only)."
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -60,6 +60,9 @@ reportMissingTypeStubs = false
 
 [tool.ruff]
 target-version = "py310"
+# The shared contract test is byte-pinned across repositories: lint and format leave it as shipped.
+extend-exclude = ["tests/test_gold_standard_contract.py"]
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "SIM", "S", "UP"]

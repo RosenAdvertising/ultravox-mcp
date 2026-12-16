@@ -12,7 +12,7 @@ README = Path(__file__).resolve().parent.parent / "README.md"
 
 def _readme_claude_desktop_json() -> str:
     text = README.read_text(encoding="utf-8")
-    section = text.split("## Usage with Claude Desktop", 1)[1]
+    section = text.split("### Claude Desktop", 1)[1]
     match = re.search(r"```json\n(.*?)\n```", section, re.DOTALL)
     assert match is not None
     return match.group(1)

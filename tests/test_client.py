@@ -94,7 +94,9 @@ def test_vendor_rejection_log_and_error_exclude_pii(
     client.session.request = Mock(return_value=response)
     caplog.set_level(logging.WARNING, logger="ultravox_mcp.client")
 
-    with pytest.raises(RuntimeError, match=r"Ultravox API error 500") as exc_info:
+    with pytest.raises(
+        RuntimeError, match=r"UPSTREAM_ERROR: Ultravox returned HTTP 500"
+    ) as exc_info:
         client.get("/calls")
 
     captured = str(exc_info.value) + caplog.text
