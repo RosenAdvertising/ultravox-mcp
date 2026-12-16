@@ -6,17 +6,20 @@ import stat
 from unittest.mock import Mock
 
 import pytest
-from mcp.types import CallToolRequestParams
+from mcp import Client
+from mcp_types import CallToolResult
 
-from ultravox_mcp import client, credentials, server
+from ultravox_mcp import credentials, server
 
 
-def invoke(name, arguments):
-    return asyncio.run(
-        server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name=name, arguments=arguments)
-        )
-    )
+def invoke(name, arguments) -> CallToolResult:
+    async def call():
+        async with Client(server.mcp, cache=None) as sdk:
+            return await sdk.call_tool(name, arguments)
+
+    result = asyncio.run(call())
+    assert isinstance(result, CallToolResult)
+    return result
 
 
 def text(result):
@@ -125,19 +128,6 @@ BAD_URLS = [
 ]
 
 
-@pytest.fixture
-def api(monkeypatch):
-    monkeypatch.setenv(
-        "ULTRAVOX_ALLOWED_DESTINATION_HOSTS",
-        ".example.com,8.8.8.8,2606:4700:4700::1111",
-    )
-    instance = object.__new__(client.UltravoxClient)
-    instance.post = Mock(return_value={"ok": True})
-    instance.put = Mock(return_value={"ok": True})
-    monkeypatch.setattr(server, "UltravoxClient", lambda: instance)
-    return instance
-
-
 @pytest.mark.parametrize("url", BAD_URLS)
 @pytest.mark.parametrize(
     "name,args,key",
@@ -155,7 +145,7 @@ def test_url_probe_rejected_at_mcp(api, name, args, key, url):
     result = invoke(name, arguments)
     assert result.is_error, text(result)
     api.post.assert_not_called()
-    api.put.assert_not_called()
+    api._request.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -181,8 +171,8 @@ def test_public_destination_reaches_transport(api, name, args, key, url):
     arguments[key] = {"baseUrlPattern": url, "httpMethod": "POST"}
     result = invoke(name, arguments)
     assert not result.is_error, text(result)
-    assert api.post.called or api.put.called
-    assert url in str(api.post.call_args_list + api.put.call_args_list)
+    api.post.assert_called_once()
+    assert url in str(api.post.call_args)
 
 
 @pytest.mark.parametrize(
@@ -202,6 +192,7 @@ def test_public_destination_reaches_transport(api, name, args, key, url):
         },
         {"baseUrlPattern": "https://{host}/path", "httpMethod": "POST"},
         {"baseUrlPattern": "https://example.com:{port}/path", "httpMethod": "POST"},
+        {"baseUrlPattern": 42, "httpMethod": "POST"},
         {},
     ],
 )

@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
 import pytest
@@ -128,6 +128,19 @@ def _response(status: int, headers: dict[str, str], body: Any) -> requests.Respo
     response.headers.update(headers)
     response._content = b"" if body is None else json.dumps(body).encode()
     return response
+
+
+@pytest.fixture
+def api(monkeypatch):
+    monkeypatch.setenv(
+        "ULTRAVOX_ALLOWED_DESTINATION_HOSTS",
+        ".example.com,8.8.8.8,2606:4700:4700::1111",
+    )
+    instance = object.__new__(client_module.UltravoxClient)
+    instance.post = Mock(return_value={"ok": True})
+    instance._request = Mock(return_value={"ok": True})
+    monkeypatch.setattr(server_module, "UltravoxClient", lambda: instance)
+    return instance
 
 
 @pytest.fixture

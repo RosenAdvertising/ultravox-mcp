@@ -104,7 +104,13 @@ Add the server to `claude_desktop_config.json` (`~/Library/Application Support/C
   "mcpServers": {
     "ultravox": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/ultravox-mcp", "ultravox-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/ultravox-mcp",
+        "ultravox-mcp"
+      ]
     }
   }
 }
@@ -125,7 +131,13 @@ Add the server to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` fo
   "mcpServers": {
     "ultravox": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/ultravox-mcp", "ultravox-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/ultravox-mcp",
+        "ultravox-mcp"
+      ]
     }
   }
 }

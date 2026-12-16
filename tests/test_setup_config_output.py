@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -27,7 +28,14 @@ def test_setup_prints_the_readme_claude_desktop_config(monkeypatch, capsys) -> N
     assert _readme_claude_desktop_json() in output
     assert _readme_claude_desktop_json() == setup.CLAUDE_DESKTOP_CONFIG
     assert '"command": "uv"' in output
-    assert '"--directory", "/absolute/path/to/ultravox-mcp", "ultravox-mcp"' in output
+    config = json.loads(_readme_claude_desktop_json())["mcpServers"]["ultravox"]
+    assert config["args"] == [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/ultravox-mcp",
+        "ultravox-mcp",
+    ]
     assert (
         "Replace /absolute/path/to/ultravox-mcp with the path of your clone" in output
     )
